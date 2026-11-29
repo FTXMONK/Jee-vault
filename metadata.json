@@ -1,0 +1,6 @@
+{
+  "name": "JEE Vault",
+  "description": "Study and revision workspace for JEE Main & Advanced with Gemini AI revision planning, multi-page PDF and photo notes reader, and personal Question Vault.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
