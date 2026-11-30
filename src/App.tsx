@@ -205,16 +205,24 @@ export default function App() {
   const [filterSubject, setFilterSubject] = useState<SubjectFilter>("All");
   const [filterTag, setFilterTag] = useState<"All" | TrapTag>("All");
   const [filterStatus, setFilterStatus] = useState<"All" | RevisionStatus>("All");
+  const [vaultSearchQuery, setVaultSearchQuery] = useState<string>("");
   const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+  const [requestedNote, setRequestedNote] = useState<{ id: string; nonce: number } | null>(null);
 
   const filteredQuestions = useMemo(() => {
+    const qLower = vaultSearchQuery.trim().toLowerCase();
     return questions.filter((q) => {
       const matchSubject = filterSubject === "All" || q.subject === filterSubject;
       const matchTag = filterTag === "All" || q.tag === filterTag;
       const matchStatus = filterStatus === "All" || q.status === filterStatus;
-      return matchSubject && matchTag && matchStatus;
+      const matchQuery =
+        !qLower ||
+        `${q.title} ${q.subject} ${q.chapter} ${q.source} ${q.tag} ${q.keyIdea}`
+          .toLowerCase()
+          .includes(qLower);
+      return matchSubject && matchTag && matchStatus && matchQuery;
     });
-  }, [questions, filterSubject, filterTag, filterStatus]);
+  }, [questions, filterSubject, filterTag, filterStatus, vaultSearchQuery]);
 
   const handleSaveToVault = (newQuestion: VaultQuestion) => {
     setQuestions((prev) => [newQuestion, ...prev]);
@@ -280,6 +288,21 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleSelectNoteFromSearch = (noteId: string) => {
+    setRequestedNote({ id: noteId, nonce: Date.now() });
+    setActiveTab("notes");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleSelectQuestionFromSearch = (question: VaultQuestion) => {
+    setFilterSubject("All");
+    setFilterTag("All");
+    setFilterStatus("All");
+    setVaultSearchQuery(question.title);
+    setActiveTab("vault");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const activeExam = useMemo(
     () => liveExams.find((e) => e.id === activeExamId) ?? liveExams[0],
     [liveExams, activeExamId]
@@ -292,6 +315,10 @@ export default function App() {
         onSelectTab={handleSelectTab}
         notesCount={savedNotes.length}
         vaultCount={questions.length}
+        savedNotes={savedNotes}
+        vaultQuestions={questions}
+        onSelectNoteFromSearch={handleSelectNoteFromSearch}
+        onSelectQuestionFromSearch={handleSelectQuestionFromSearch}
         formattedTime={formattedTime}
         timerRunning={timerRunning}
         onToggleTimer={handleToggleTimer}
@@ -330,6 +357,7 @@ export default function App() {
           <NotesWorkspaceSection
             savedNotes={savedNotes}
             onChangeSavedNotes={setSavedNotes}
+            requestedNote={requestedNote}
             exams={liveExams}
             activeExamId={activeExamId}
             onSelectExam={setActiveExamId}
@@ -351,10 +379,13 @@ export default function App() {
             onChangeFilterTag={setFilterTag}
             filterStatus={filterStatus}
             onChangeFilterStatus={setFilterStatus}
+            searchQuery={vaultSearchQuery}
+            onChangeSearchQuery={setVaultSearchQuery}
             onResetFilters={() => {
               setFilterSubject("All");
               setFilterTag("All");
               setFilterStatus("All");
+              setVaultSearchQuery("");
             }}
             onToggleQuestionStatus={handleToggleQuestionStatus}
             onDeleteQuestion={handleDeleteQuestion}

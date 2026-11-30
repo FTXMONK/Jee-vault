@@ -27,6 +27,8 @@ interface QuestionVaultSectionProps {
   onChangeFilterTag: (tag: "All" | TrapTag) => void;
   filterStatus: "All" | RevisionStatus;
   onChangeFilterStatus: (status: "All" | RevisionStatus) => void;
+  searchQuery: string;
+  onChangeSearchQuery: (query: string) => void;
   onResetFilters: () => void;
   onToggleQuestionStatus: (id: string) => void;
   onDeleteQuestion: (id: string) => void;
@@ -72,6 +74,8 @@ export function QuestionVaultSection({
   onChangeFilterTag,
   filterStatus,
   onChangeFilterStatus,
+  searchQuery,
+  onChangeSearchQuery,
   onResetFilters,
   onToggleQuestionStatus,
   onDeleteQuestion,
@@ -455,6 +459,35 @@ export function QuestionVaultSection({
       {/* Filter Bar */}
       <div className="p-gutter-md rounded-md bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex flex-wrap items-center gap-gutter-sm">
+          <div className="relative w-full sm:w-56">
+            <span
+              className="material-symbols-outlined text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            >
+              search
+            </span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onChangeSearchQuery(e.target.value)}
+              placeholder="Search questions, chapters..."
+              aria-label="Search interesting questions"
+              className="w-full rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface text-body-sm py-1.5 pl-8 pr-7 focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onChangeSearchQuery("")}
+                aria-label="Clear question search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-body-sm" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            )}
+          </div>
+
           <div
             role="tablist"
             aria-label="Filter by Subject"

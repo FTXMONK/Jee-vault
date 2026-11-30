@@ -16,6 +16,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 interface NotesWorkspaceSectionProps {
   savedNotes: SavedNoteItem[];
   onChangeSavedNotes: Dispatch<SetStateAction<SavedNoteItem[]>>;
+  requestedNote?: { id: string; nonce: number } | null;
   exams: ExamTarget[];
   activeExamId: string;
   onSelectExam: (id: string) => void;
@@ -27,6 +28,7 @@ interface NotesWorkspaceSectionProps {
 export function NotesWorkspaceSection({
   savedNotes,
   onChangeSavedNotes: setSavedNotes,
+  requestedNote,
   exams,
   activeExamId,
   onSelectExam,
@@ -71,10 +73,22 @@ export function NotesWorkspaceSection({
   const [editSource, setEditSource] = useState<string>(SOURCE_OPTIONS[0]);
   const [editNoteText, setEditNoteText] = useState<string>("");
 
+  // File search inside Notes tab
+  const [noteSearch, setNoteSearch] = useState<string>("");
+
   const pdfCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const pageKey = `${fileName}-p${currentPage}`;
   const isCurrentBookmarked = Boolean(bookmarkedPages[pageKey]);
+
+  const normalizedNoteSearch = noteSearch.trim().toLowerCase();
+  const visibleNotes = normalizedNoteSearch
+    ? savedNotes.filter((item) =>
+        `${item.fileName} ${item.subject} ${item.chapter} ${item.source} ${item.note}`
+          .toLowerCase()
+          .includes(normalizedNoteSearch)
+      )
+    : savedNotes;
 
   const handleSubjectChange = (nextSubject: SubjectName) => {
     setSubject(nextSubject);
@@ -147,6 +161,16 @@ export function NotesWorkspaceSection({
     setCurrentPage(item.fileType === "sample" ? 2 : 1);
     setTotalPages(item.totalPages);
   };
+
+  useEffect(() => {
+    if (!requestedNote) return;
+    const target = savedNotes.find((n) => n.id === requestedNote.id);
+    if (target) {
+      setNoteSearch("");
+      void openSavedNote(target);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedNote?.nonce]);
 
   const processSelectedFile = async (file: File) => {
     setFileError(null);
@@ -868,17 +892,53 @@ export function NotesWorkspaceSection({
             )}
 
             {/* Uploaded PDFs & Pics Library */}
-            <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
-              <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Your Uploaded PDFs &amp; Pictures ({savedNotes.length})
-              </span>
+            <div className="flex flex-col gap-gutter-sm pt-gutter-xs">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Your Uploaded PDFs &amp; Pictures ({visibleNotes.length}
+                  {normalizedNoteSearch ? ` of ${savedNotes.length}` : ""})
+                </span>
+                <div className="relative w-full sm:w-64">
+                  <span
+                    className="material-symbols-outlined text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  >
+                    search
+                  </span>
+                  <input
+                    type="search"
+                    value={noteSearch}
+                    onChange={(e) => setNoteSearch(e.target.value)}
+                    placeholder="Find PDF, picture, chapter..."
+                    aria-label="Search uploaded PDFs and pictures"
+                    className="w-full rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface text-body-sm py-1.5 pl-8 pr-7 focus:border-light-primary dark:focus:border-dark-primary focus:outline-none"
+                  />
+                  {noteSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setNoteSearch("")}
+                      aria-label="Clear notes search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-body-sm" aria-hidden="true">
+                        close
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {savedNotes.length === 0 ? (
                 <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   No uploaded files yet. Add a PDF or picture using the panel on the left.
                 </p>
+              ) : visibleNotes.length === 0 ? (
+                <p className="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  No uploaded files match &ldquo;{noteSearch.trim()}&rdquo;.
+                </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-xs">
-                  {savedNotes.map((item) => {
+                  {visibleNotes.map((item) => {
                     const isActive = item.id === activeNoteId;
                     return (
                       <div
